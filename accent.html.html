@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLUENT — AI Accent Coach</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #f7f4ef;
+  --surface: #ffffff;
+  --border: #e8e2d9;
+  --dark: #1c1917;
+  --accent: #c2410c;
+  --accent2: #92400e;
+  --muted: #78716c;
+  --light: #fef3c7;
+  --green: #15803d;
+  --red: #dc2626;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--dark);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Grain texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+  width: 100%;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 42px;
+  font-weight: 900;
+  color: var(--dark);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.logo span { color: var(--accent); }
+.tagline {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 0;
+  background: var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 28px;
+}
+.tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 6px;
+  color: var(--muted);
+  transition: all 0.2s;
+  border: none;
+  background: transparent;
+  font-family: 'DM Sans', sans-serif;
+}
+.tab.active {
+  background: var(--surface);
+  color: var(--dark);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--dark);
+}
+.card-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+/* Mic button */
+.mic-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+}
+
+.mic-btn {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  transition: all 0.3s;
+  position: relative;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+.mic-btn:hover { border-color: var(--accent); transform: scale(1.05); }
+.mic-btn.recording {
+  border-color: var(--red);
+  background: #fff5f5;
+  animation: pulse-ring 1.2s infinite;
+}
+.mic-btn.recording::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--red);
+  opacity: 0.3;
+  animation: pulse-ring 1.2s infinite 0.3s;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+
+.mic-status {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: center;
+}
+.mic-status.recording { color: var(--red); font-weight: 600; }
+
+/* Transcript box */
+.transcript-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  min-height: 70px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--dark);
+  margin-bottom: 12px;
+  font-style: italic;
+  position: relative;
+}
+.transcript-box.empty { color: var(--muted); font-style: normal; font-size: 13px; }
+.transcript-placeholder { color: var(--muted); font-size: 13px; }
+
+.analyze-btn {
+  width: 100%;
+  padding: 13px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.analyze-btn:hover { background: var(--accent2); }
+.analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Feedback */
+.feedback-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  display: none;
+}
+.feedback-box.show { display: block; }
+
+.feedback-header {
+  background: var(--dark);
+  color: white;
+  padding: 12px 20px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.feedback-content {
+  padding: 20px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--dark);
+  white-space: pre-wrap;
+}
+
+.feedback-content.loading {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Score badges */
+.scores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+  display: none;
+}
+.scores.show { display: grid; }
+.score-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+}
+.score-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent);
+}
+.score-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Practice panel */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Sentence cards */
+.sentence-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.sentence-card:hover { border-color: var(--accent); transform: translateX(4px); }
+.sentence-card.active { border-color: var(--accent); background: #fff8f5; }
+.sentence-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  color: var(--dark);
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+.sentence-focus {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.sentence-card .difficulty {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.easy { background: #dcfce7; color: var(--green); }
+.medium { background: #fef3c7; color: var(--accent2); }
+.hard { background: #fee2e2; color: var(--red); }
+
+/* History */
+.history-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.history-said { font-size: 13px; color: var(--muted); margin-bottom: 4px; font-style: italic; }
+.history-score { font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 1px; }
+
+/* Tips panel */
+.tip-card {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.tip-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.tip-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* No mic warning */
+.no-mic {
+  background: #fff8f5;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--accent2);
+  margin-bottom: 16px;
+  display: none;
+}
+
+@media (max-width: 500px) {
+  .logo { font-size: 32px; }
+  .scores { grid-template-columns: repeat(3, 1fr); }
+  .score-num { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">FLU<span>ENT</span></div>
+    <div class="tagline">Your Personal AI Accent Coach</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('speak')">🎙 Speak</button>
+    <button class="tab" onclick="switchTab('practice')">📖 Practice</button>
+    <button class="tab" onclick="switchTab('tips')">💡 Tips</button>
+    <button class="tab" onclick="switchTab('history')">📊 History</button>
+  </div>
+
+  <!-- SPEAK TAB -->
+  <div class="panel active" id="tab-speak">
+
+    <div class="no-mic" id="no-mic-warning">
+      ⚠️ Your browser may not support voice recording. Try Chrome or Safari for best results.
+    </div>
+
+    <div class="card">
+      <div class="card-title">Say Anything</div>
+      <div class="card-sub">Press the mic, speak naturally, then get instant AI feedback on your pronunciation, clarity, and how to sound more neutral.</div>
+
+      <div class="mic-area">
+        <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">🎙</button>
+        <div class="mic-status" id="mic-status">TAP TO SPEAK</div>
+      </div>
+
+      <div class="transcript-box empty" id="transcript-box">
+        <span class="transcript-placeholder">Your words will appear here as you speak...</span>
+      </div>
+
+      <button class="analyze-btn" id="analyze-btn" onclick="analyzeSpeech()" disabled>
+        ANALYSE MY SPEECH
+      </button>
+    </div>
+
+    <!-- Scores -->
+    <div class="scores" id="scores" style="grid-template-columns: repeat(4, 1fr)">
+      <div class="score-card">
+        <div class="score-num" id="score-clarity">—</div>
+        <div class="score-label">Clarity</div>
+      </div>
+      <div class="score-card">
+        <div class="score-num" id="score-natural">—</div>
+        <div class="score-label">Natural</div>
+      </div>
+      <div class="score-card">
+        <div class="score-num" id="score-overall">—</div>
+        <div class="score-label">Overall</div>
+      </div>
+      <div class="score-card">
+        <div class="score-num" id="score-vocab">—</div>
+        <div class="score-label">Vocab</div>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div class="feedback-box" id="feedback-box">
+      <div class="feedback-header">AI COACH FEEDBACK</div>
+      <div class="feedback-content" id="feedback-content"></div>
+    </div>
+
+  </div>
+
+  <!-- PRACTICE TAB -->
+  <div class="panel" id="tab-practice">
+    <div class="card">
+      <div class="card-title">Practice Sentences</div>
+      <div class="card-sub">Select a sentence, then go to the Speak tab and read it aloud. The AI will score how close you are to neutral pronunciation.</div>
+    </div>
+
+    <div id="selected-sentence" style="display:none" class="card" style="background:#fff8f5">
+      <div style="font-size:11px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">CURRENTLY PRACTICING</div>
+      <div id="selected-text" style="font-family:'Playfair Display',serif;font-size:17px;line-height:1.5"></div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'This is the thing I think about every Thursday.')">
+      <div class="difficulty easy">Easy</div>
+      <div class="sentence-text">This is the thing I think about every Thursday.</div>
+      <div class="sentence-focus">Focus: TH sounds — "this", "the", "thing", "think", "Thursday"</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'The weather in winter is very cold over there.')">
+      <div class="difficulty easy">Easy</div>
+      <div class="sentence-text">The weather in winter is very cold over there.</div>
+      <div class="sentence-focus">Focus: W vs V — "weather", "winter", "very"; TH in "there"</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'Would you like to visit the village on Wednesday or Thursday?')">
+      <div class="difficulty easy">Easy</div>
+      <div class="sentence-text">Would you like to visit the village on Wednesday or Thursday?</div>
+      <div class="sentence-focus">Focus: W vs V — "would", "visit", "village"; TH in "Thursday"</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'I would rather think through the problem before giving my answer.')">
+      <div class="difficulty medium">Medium</div>
+      <div class="sentence-text">I would rather think through the problem before giving my answer.</div>
+      <div class="sentence-focus">Focus: Soft R in "rather", TH in "think/through/the", sentence rhythm</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'Could you please verify the value of this investment with the team?')">
+      <div class="difficulty medium">Medium</div>
+      <div class="sentence-text">Could you please verify the value of this investment with the team?</div>
+      <div class="sentence-focus">Focus: V vs W — "verify", "value"; TH in "the", "this", "with"</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'Throughout the entire presentation, the revenue figures were very impressive.')">
+      <div class="difficulty hard">Hard</div>
+      <div class="sentence-text">Throughout the entire presentation, the revenue figures were very impressive.</div>
+      <div class="sentence-focus">Focus: TH in "throughout/the", V vs W in "revenue/were/very", sentence stress</div>
+    </div>
+
+    <div class="sentence-card" onclick="selectSentence(this, 'I appreciate your perspective and would like to discuss this further with you.')">
+      <div class="difficulty hard">Hard</div>
+      <div class="sentence-text">I appreciate your perspective and would like to discuss this further with you.</div>
+      <div class="sentence-focus">Focus: Soft R in "further", TH in "this/with", natural sentence rhythm</div>
+    </div>
+
+  </div>
+
+  <!-- TIPS TAB -->
+  <div class="panel" id="tab-tips">
+    <div class="card">
+      <div class="card-title">Tips for Pakistani & North Indian Speakers</div>
+      <div class="card-sub">Specific habits to fix the most common accent patterns from Urdu, Punjabi and Hindi speakers.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">👅 Fix the TH Sound First</div>
+      <div class="tip-body">This is your biggest giveaway. Put your tongue lightly between your teeth and blow air. Never say "d" or "t" for TH. Practice out loud: "this", "that", "the", "think", "three", "Thursday". Do this 2 minutes every morning. It feels awkward at first — that means it's working.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">🔤 V and W are Different Sounds</div>
+      <div class="tip-body">In Urdu/Punjabi these sounds blend together. For V — bite your lower lip with your upper teeth ("very", "village", "value"). For W — round your lips without touching teeth ("water", "would", "was"). Never mix them. Common mistakes: "wery" → "very", "wideo" → "video".</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">🌀 Soften Your R Sound</div>
+      <div class="tip-body">South Asian R is retroflex — tongue curls back strongly. English R is much softer. Pull your tongue back slightly but don't touch the roof of your mouth. The sound comes from the back of your throat, not the tip of your tongue. Practice: "rather", "river", "right", "very".</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">📢 Stop Stressing Every Word Equally</div>
+      <div class="tip-body">Urdu and Punjabi have more equal syllable stress. English has a strong-weak rhythm. Content words get stress (nouns, verbs, adjectives). Function words are weak (a, the, to, of, was). Example: "I WANT to GO to the SHOP" — not "I want to go to the shop" with equal weight.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">⏸ Don't Rush Your Word Endings</div>
+      <div class="tip-body">Pakistani English often drops or rushes final consonants. "want" becomes "wan", "best" becomes "bes". Finish every word completely. Slow down specifically at the END of words and sentences. This one change makes you sound dramatically clearer.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">🔗 Link Words Like a Native</div>
+      <div class="tip-body">Native English flows words together. "Want to" → "wanna", "going to" → "gonna", "kind of" → "kinda". Also link consonant-vowel: "pick it up" sounds like "pi-ki-tup". Don't say each word separately — blend them into a smooth stream.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">📱 The 5 Minute Daily Drill</div>
+      <div class="tip-body">Every morning: say these 10 words slowly and clearly — "this, that, very, village, rather, river, think, three, would, weather". Then say one full sentence from the Practice tab. Record it on your phone. Listen back. Repeat. 5 minutes daily beats 1 hour weekly.</div>
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">🎧 Copy Exactly — Don't Just Listen</div>
+      <div class="tip-body">Passive listening doesn't build accent. Active mimicking does. Pick any YouTube video with a neutral English speaker. Pause every sentence. Repeat it exactly — same speed, same stress, same rhythm. Even if it feels exaggerated. 20 minutes of this beats hours of watching.</div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div class="panel" id="tab-history">
+    <div class="card">
+      <div class="card-title">Your Progress</div>
+      <div class="card-sub">Every session you complete is tracked here. Consistency is everything.</div>
+    </div>
+    <div id="history-list">
+      <div style="text-align:center;color:var(--muted);font-size:13px;padding:30px 0">No sessions yet. Start speaking to track your progress.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let recognition = null;
+let isRecording = false;
+let currentTranscript = '';
+let sessionHistory = [];
+let selectedSentence = '';
+
+// Check speech recognition support
+function initSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('no-mic-warning').style.display = 'block';
+    document.getElementById('mic-btn').disabled = true;
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    currentTranscript = (currentTranscript + final);
+    const display = currentTranscript + (interim ? ' ' + interim : '');
+    const box = document.getElementById('transcript-box');
+    box.classList.remove('empty');
+    box.innerHTML = display || '<span class="transcript-placeholder">Your words will appear here as you speak...</span>';
+    if (display) document.getElementById('analyze-btn').disabled = false;
+  };
+
+  recognition.onerror = (e) => {
+    console.log('Speech error:', e.error);
+    stopRecording();
+    if (e.error === 'not-allowed') {
+      document.getElementById('no-mic-warning').style.display = 'block';
+      document.getElementById('no-mic-warning').textContent = '⚠️ Microphone access denied. Please allow microphone permission in your browser settings.';
+    }
+  };
+
+  recognition.onend = () => {
+    if (isRecording) recognition.start();
+  };
+}
+
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  if (!recognition) { initSpeechRecognition(); if (!recognition) return; }
+  currentTranscript = '';
+  isRecording = true;
+  recognition.start();
+  document.getElementById('mic-btn').classList.add('recording');
+  document.getElementById('mic-btn').textContent = '⏹';
+  document.getElementById('mic-status').textContent = 'LISTENING...';
+  document.getElementById('mic-status').classList.add('recording');
+  document.getElementById('transcript-box').classList.add('empty');
+  document.getElementById('transcript-box').innerHTML = '<span class="transcript-placeholder">Listening... speak now</span>';
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('feedback-box').classList.remove('show');
+  document.getElementById('scores').classList.remove('show');
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) recognition.stop();
+  document.getElementById('mic-btn').classList.remove('recording');
+  document.getElementById('mic-btn').textContent = '🎙';
+  document.getElementById('mic-status').textContent = 'TAP TO SPEAK';
+  document.getElementById('mic-status').classList.remove('recording');
+  if (currentTranscript.trim()) {
+    document.getElementById('analyze-btn').disabled = false;
+  }
+}
+
+async function analyzespeech() {
+  const text = currentTranscript.trim();
+  if (!text) return;
+
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('feedback-box').classList.add('show');
+  document.getElementById('scores').classList.add('show');
+  const content = document.getElementById('feedback-content');
+  content.classList.add('loading');
+  content.innerHTML = '<span class="spinner"></span>Coach is analysing your speech...';
+
+  const practiceContext = selectedSentence
+    ? `\n\nThe user was practicing this specific sentence: "${selectedSentence}"\nCompare their speech to this target sentence.`
+    : '';
+
+  const prompt = `You are a professional accent and pronunciation coach specialising in neutral international English. Your student is from Pakistan or North India (Punjabi/Urdu speaker) and is working on sounding clearer and more neutral in English.
+
+You deeply understand these specific challenges for North Indian/Pakistani English speakers:
+1. TH sounds — replacing "th" with "d" or "t" (e.g. "dis" instead of "this", "tink" instead of "think")
+2. V and W confusion — saying "wery" instead of "very", "vine" instead of "wine"
+3. Retroflex R — heavy rolled R sound instead of the softer English R
+4. Sentence rhythm and stress — equal stress on every word instead of natural English stress patterns
+5. Rushed speech — swallowing syllables and word endings
+6. Overuse of "isn't it" and "no?" at the end of sentences
+
+They said: "${text}"${practiceContext}
+
+Analyse their speech with these specific issues in mind and respond in this EXACT format:
+
+SCORES:
+Clarity: [number 1-10]
+Natural: [number 1-10]
+Overall: [number 1-10]
+Vocabulary: [number 1-10]
+
+WHAT YOU DID WELL:
+[2-3 specific positive observations about their speech]
+
+SOUTH ASIAN ACCENT PATTERNS TO WATCH:
+[Identify 2-3 specific words or sounds from what they said that likely show Pakistani/North Indian accent patterns. Give exact phonetic correction tips.]
+
+HOW TO SAY IT MORE NATURALLY:
+[Rewrite their sentence the way a native English speaker would actually say it. Explain what changed and why.]
+
+NATIVE EXPRESSIONS & VOCABULARY UPGRADE:
+[This is very important. Look at the specific words they used and suggest 2-3 native English alternatives, idioms, or expressions that a native speaker would use instead. Format like this:
+- Instead of "[their word/phrase]" → natives say "[native expression]" — [short explanation]
+Example: Instead of "I am having a lot of work" → natives say "I'm swamped" or "I've got a lot on my plate"]
+
+ONE DRILL FOR TODAY:
+[One specific 30-second exercise targeting their biggest issue from this session]
+
+Keep feedback warm, encouraging but honest. Be very specific — always reference their actual words.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content.map(b => b.text || '').join('');
+
+    // Extract scores
+    const clarityMatch = reply.match(/Clarity:\s*(\d+)/);
+    const naturalMatch = reply.match(/Natural:\s*(\d+)/);
+    const overallMatch = reply.match(/Overall:\s*(\d+)/);
+    const vocabMatch = reply.match(/Vocabulary:\s*(\d+)/);
+
+    if (clarityMatch) document.getElementById('score-clarity').textContent = clarityMatch[1] + '/10';
+    if (naturalMatch) document.getElementById('score-natural').textContent = naturalMatch[1] + '/10';
+    if (overallMatch) document.getElementById('score-overall').textContent = overallMatch[1] + '/10';
+    if (vocabMatch) document.getElementById('score-vocab').textContent = vocabMatch[1] + '/10';
+
+    // Remove scores line from feedback display
+    const cleanReply = reply.replace(/SCORES:[\s\S]*?Overall:.*\n/, '').trim();
+    content.classList.remove('loading');
+    content.textContent = cleanReply;
+
+    // Save to history
+    const overall = overallMatch ? parseInt(overallMatch[1]) : null;
+    sessionHistory.unshift({
+      text: text.substring(0, 80) + (text.length > 80 ? '...' : ''),
+      score: overall,
+      time: new Date().toLocaleTimeString()
+    });
+    updateHistory();
+
+  } catch (err) {
+    content.classList.remove('loading');
+    content.textContent = 'Could not connect to AI coach. Please check your internet and try again.';
+  }
+
+  document.getElementById('analyze-btn').disabled = false;
+}
+
+// Expose globally
+window.analyzeSpeech = analyzespath => analyzeself();
+
+function analyzeself() { analyzeMain(); }
+async function analyzeMain() { await analyzespeech(); }
+// override
+window.analyzeSpeech = async function() { await analyzeMain(); }
+
+function updateHistory() {
+  const list = document.getElementById('history-list');
+  if (sessionHistory.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:30px 0">No sessions yet.</div>';
+    return;
+  }
+  list.innerHTML = sessionHistory.map(s => `
+    <div class="history-item">
+      <div class="history-said">"${s.text}"</div>
+      <div class="history-score">${s.score ? 'Score: ' + s.score + '/10' : ''} · ${s.time}</div>
+    </div>
+  `).join('');
+}
+
+function selectSentence(el, text) {
+  document.querySelectorAll('.sentence-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selectedSentence = text;
+  document.getElementById('selected-sentence').style.display = 'block';
+  document.getElementById('selected-text').textContent = text;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Init
+initSpeechRecognition();
+
+// Override analyze button properly
+document.getElementById('analyze-btn').onclick = async function() {
+  await analyzeMain();
+};
+</script>
+</body>
+</html>
