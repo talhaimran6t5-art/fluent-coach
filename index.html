@@ -389,6 +389,27 @@ body::before {
     <div class="tagline">Your Personal AI Accent Coach</div>
   </div>
 
+  <!-- API KEY SETUP SCREEN -->
+  <div id="setup-screen" style="display:none">
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">🔑 Enter Your API Key</div>
+      <div class="card-sub">Your key is stored only on this device. Never shared with anyone. You only need to do this once.</div>
+      <input 
+        type="password" 
+        id="api-key-input" 
+        placeholder="Paste your sk-ant-... key here"
+        style="width:100%;background:#f7f4ef;border:1px solid #e8e2d9;border-radius:8px;padding:12px 14px;font-family:'DM Sans',sans-serif;font-size:13px;color:#1c1917;outline:none;margin-bottom:12px"
+      >
+      <button onclick="saveApiKey()" style="width:100%;padding:13px;background:#c2410c;color:white;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;letter-spacing:1px;text-transform:uppercase;cursor:pointer">
+        SAVE & START
+      </button>
+      <p style="font-size:11px;color:#78716c;margin-top:10px;text-align:center">Get your key at console.anthropic.com → API Keys</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app" style="display:none">
+
   <!-- Tabs -->
   <div class="tabs">
     <button class="tab active" onclick="switchTab('speak')">🎙 Speak</button>
@@ -565,6 +586,8 @@ body::before {
     </div>
   </div>
 
+  </div><!-- /main-app -->
+
 </div>
 
 <script>
@@ -573,6 +596,36 @@ let isRecording = false;
 let currentTranscript = '';
 let sessionHistory = [];
 let selectedSentence = '';
+let userApiKey = '';
+
+// API Key management
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    alert('That does not look like a valid key. It should start with sk-ant-');
+    return;
+  }
+  userApiKey = key;
+  sessionStorage.setItem('fluent_key', key);
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  initSpeechRecognition();
+}
+
+function checkApiKey() {
+  const stored = sessionStorage.getItem('fluent_key');
+  if (stored) {
+    userApiKey = stored;
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+    initSpeechRecognition();
+  } else {
+    document.getElementById('setup-screen').style.display = 'block';
+    document.getElementById('main-app').style.display = 'none';
+  }
+}
+
+window.onload = checkApiKey;
 
 // Check speech recognition support
 function initSpeechRecognition() {
@@ -707,7 +760,12 @@ Keep feedback warm, encouraging but honest. Be very specific — always referenc
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-api-key': userApiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
       body: JSON.stringify({
         model: 'claude-sonnet-4-20250514',
         max_tokens: 1000,
